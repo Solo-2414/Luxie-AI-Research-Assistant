@@ -7,12 +7,12 @@ import { MessageCircle } from 'lucide-react'
 export function FeedbackButton() {
   const pathname = usePathname()
   const isLandingPage = pathname === '/' || pathname === '/landing'
-  const isResearchPage = pathname === '/research'
+  const isWorkspacePage = ['/research', '/library', '/settings'].includes(pathname)
 
   return (
     <>
       <Script src="https://tally.so/widgets/embed.js" strategy="lazyOnload" />
-      {!isResearchPage ? <button
+      {!isWorkspacePage ? <button
         type="button"
         data-tally-open="kdLYYR"
         data-tally-layout="modal"

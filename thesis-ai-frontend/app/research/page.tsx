@@ -20,7 +20,6 @@ import { Pagination } from "@/components/Pagination"
 import { getResearchErrorMessage } from "@/lib/errors"
 import { DEFAULT_RESULT_LIMIT, RECENT_YEARS, SEARCH_QUERY_MAX_LENGTH } from "@/lib/constants"
 import { APP_NAME } from "@/lib/config"
-import { WorkspaceSidebar } from "@/components/WorkspaceSidebar"
 
 const EMPTY_RESPONSE: LuxcieResearchResponse = { review: "", papers: [] }
 const GUEST_SEARCH_LIMIT = 3
@@ -416,8 +415,7 @@ export default function ResearchPage() {
   }, [authLoading, data, loading, openAuthModal, researchPending, resultQuery, savedResultId, user])
 
   return (
-    <div className="research-page luxcie-fade-in flex min-h-screen h-dvh flex-col overflow-hidden bg-white md:flex-row">
-      <WorkspaceSidebar />
+    <div className="research-page luxcie-fade-in flex min-h-[calc(100dvh-4rem)] h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-white md:h-dvh md:min-h-0">
       <div className="workspace-content flex min-h-0 min-w-0 flex-1 flex-col">
       <ResearchHeader
         query={queryInput}

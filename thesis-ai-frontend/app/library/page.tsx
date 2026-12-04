@@ -6,7 +6,6 @@ import { BookMarked, LoaderCircle, Search, Sparkles, Trash2, X } from "lucide-re
 import { deleteSavedItem, fetchSavedList, ResearchApiError, type SavedResearchSummary } from "@/lib/api"
 import { useAuth } from "@/context/AuthContext"
 import { TransitionLink } from "@/components/TransitionLink"
-import { ThemeToggle } from "@/components/ThemeToggle"
 import { APP_NAME } from "@/lib/config"
 
 function relativeDate(value: string): string {
@@ -124,7 +123,7 @@ export default function LibraryPage() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f5f5f0] text-[#14211f]">
+    <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-4rem)] bg-[#f5f5f0] text-[#14211f] md:min-h-dvh">
       <header className="border-b border-[#14211f]/10 bg-[#f5f5f0]/90 backdrop-blur-md">
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
           <TransitionLink href="/landing" className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-[#14211f]">
@@ -132,7 +131,6 @@ export default function LibraryPage() {
             {APP_NAME}
           </TransitionLink>
           <div className="flex items-center gap-4">
-            <ThemeToggle />
             {user ? <span className="hidden max-w-48 truncate text-xs text-[#14211f]/50 sm:block">{user.full_name || user.email}</span> : null}
             <TransitionLink href="/research" className="rounded-full bg-[#14211f] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#263c38] sm:text-sm">Open workspace</TransitionLink>
           </div>

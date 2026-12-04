@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { FeedbackButton } from '@/components/FeedbackButton'
+import { WorkspaceShell } from '@/components/WorkspaceShell'
 import { APP_NAME } from '@/lib/config'
 import { Providers } from './providers'
 import './globals.css'
@@ -49,7 +50,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className="antialiased">
         <a className="skip-link" href="#main-content">Skip to main content</a>
-        <Providers>{children}</Providers>
+        <Providers><WorkspaceShell>{children}</WorkspaceShell></Providers>
         <Script
           id="theme-init"
           strategy="beforeInteractive"

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function SettingsPage() {
   return (
-    <main id="main-content" tabIndex={-1} className="min-h-screen bg-white px-5 py-10 text-luxcie-ink dark:bg-gray-950 dark:text-white sm:px-8">
+    <main id="main-content" tabIndex={-1} className="min-h-[calc(100dvh-4rem)] bg-white px-5 py-10 text-luxcie-ink dark:bg-gray-950 dark:text-white sm:px-8 md:min-h-dvh">
       <div className="mx-auto max-w-3xl">
         <TransitionLink href="/research" className="text-sm font-medium text-luxcie-sage hover:underline">
           Back to research

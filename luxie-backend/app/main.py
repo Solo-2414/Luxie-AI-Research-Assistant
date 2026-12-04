@@ -3,7 +3,7 @@ import hashlib
 import math
 import os
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -14,7 +14,7 @@ from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.coder import Coder
 from fastapi_cache.decorator import cache
-import google.generativeai as genai
+from google import genai
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
 
@@ -197,14 +197,16 @@ def optimize_failed_query(query: str) -> str:
     )
 
     try:
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel(gemini_model)
-        response = model.generate_content(prompt)
-        raw_response = getattr(response, "text", "")
-        print(f'[query-fallback] Gemini raw response: "{raw_response}"')
-        corrected_query = raw_response.replace('"', "").replace("'", "").strip()
-        print(f'[query-fallback] Cleaned query: "{corrected_query}"')
-        return corrected_query or original_query
+        client = genai.Client(api_key=gemini_key)
+        try:
+            response = client.models.generate_content(model=gemini_model, contents=prompt)
+            raw_response = getattr(response, "text", "")
+            print(f'[query-fallback] Gemini raw response: "{raw_response}"')
+            corrected_query = raw_response.replace('"', "").replace("'", "").strip()
+            print(f'[query-fallback] Cleaned query: "{corrected_query}"')
+            return corrected_query or original_query
+        finally:
+            client.close()
     except Exception as exc:
         print(f"[query-fallback] Gemini exception: {type(exc).__name__}: {exc}")
         return original_query
@@ -290,7 +292,7 @@ async def research(
     request: Request,
     payload: ResearchRequest,
     current_user: User | None = Depends(get_optional_current_user),
-    sort_by: str = Query("relevance", enum=["relevance", "citations", "newest", "oldest"]),
+    sort_by: Literal["relevance", "citations", "newest", "oldest"] = Query("relevance"),
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=50),
 ) -> ResearchResponse:

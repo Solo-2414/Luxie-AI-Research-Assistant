@@ -36,6 +36,12 @@ def test_login_is_rate_limited(client):
     assert codes[-1] == 429
 
 
+def test_research_rejects_unsupported_sort_order(client):
+    response = client.post("/api/research?sort_by=unsupported", json={"query": "test"})
+
+    assert response.status_code == 422
+
+
 def test_saved_research_is_private_per_user(client):
     register(client, "a@example.com")
     payload = {"query": "q", "review_text": "text", "papers": [{"title": "T", "authors": ["A"], "summary": "S"}]}

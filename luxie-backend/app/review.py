@@ -3,11 +3,9 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import AsyncGenerator
-from inspect import isawaitable
-from typing import Any
 
-import google.generativeai as genai
-from google.api_core.exceptions import NotFound, ResourceExhausted
+from google import genai
+from google.genai import types
 from dotenv import load_dotenv
 
 from .schemas import Paper
@@ -45,13 +43,17 @@ async def get_cached_models(api_key: str) -> list[str]:
     if cached is not None and now - cached[0] < MODEL_CACHE_TTL_SECONDS:
         return cached[1]
 
-    genai.configure(api_key=api_key)
-    models = [
-        model.name
-        for model in genai.list_models()
-        if "generateContent" in (model.supported_generation_methods or [])
-        and model.name.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower()
-    ]
+    client = genai.Client(api_key=api_key)
+    try:
+        models = [
+            model.name
+            for model in client.models.list()
+            if model.name
+            and "generateContent" in (model.supported_actions or [])
+            and model.name.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower()
+        ]
+    finally:
+        client.close()
     if not models:
         print(f"[review] Model '{GEMINI_MODEL}' was not listed for this key; trying it directly")
         models = [GEMINI_MODEL]
@@ -81,44 +83,33 @@ async def generate_literature_review(
         except Exception as error:
             print(f"Gemini key {key_index} could not list models; trying the next key: {error}")
             continue
-        genai.configure(api_key=current_key)
-
-        for model_name in available_models:
-            try:
-                model_client = genai.GenerativeModel(
-                    model_name=model_name,
-                    system_instruction=system_instruction,
-                )
-                generation_config = genai.GenerationConfig(temperature=0.3)
-                stream_method = getattr(model_client, "generate_content_stream_async", None)
-                if stream_method is not None:
-                    stream = stream_method(prompt, generation_config=generation_config)
-                else:
-                    stream = await model_client.generate_content_async(
-                        prompt,
-                        generation_config=generation_config,
-                        stream=True,
+        client = genai.Client(api_key=current_key)
+        try:
+            for model_name in available_models:
+                try:
+                    stream = client.aio.models.generate_content_stream(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_instruction,
+                            temperature=0.3,
+                        ),
                     )
-                if isawaitable(stream):
-                    stream = await stream
-                async for response in stream:
-                    text = getattr(response, "text", "")
-                    if text:
-                        started = True
-                        yield text
-                return
-            except (ResourceExhausted, NotFound) as error:
-                print(f"Model {model_name} failed on Key {key_index}, trying next: {error}")
-                continue
-            except Exception as error:
-                if started:
-                    print(f"Model {model_name} failed mid-stream: {error}")
-                    yield "\n\n[The review was interrupted. Please try again.]"
+                    async for response in stream:
+                        text = getattr(response, "text", "")
+                        if text:
+                            started = True
+                            yield text
                     return
-                status_code = getattr(error, "status_code", None)
-                message = str(error).lower()
-                if status_code not in (404, 429) and "404" not in message and "429" not in message:
+                except Exception as error:
+                    if started:
+                        print(f"Model {model_name} failed mid-stream: {error}")
+                        yield "\n\n[The review was interrupted. Please try again.]"
+                        return
                     print(f"Model {model_name} failed on Key {key_index}, trying next: {error}")
-                continue
+                    continue
+        finally:
+            await client.aio.aclose()
+            client.close()
 
     yield "Literature review is temporarily unavailable due to high API demand. Please view the sources below."

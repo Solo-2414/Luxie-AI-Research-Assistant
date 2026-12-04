@@ -12,7 +12,7 @@ python-jose
 python-multipart
 email-validator
 slowapi
-google-generativeai
+google-genai
 fastapi-cache2
 jinja2
 alembic

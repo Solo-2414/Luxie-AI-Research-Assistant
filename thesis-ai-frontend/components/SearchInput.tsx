@@ -15,6 +15,7 @@ interface SearchInputProps {
   filtersOpen: boolean
   filtersActive: boolean
   onToggleFilters: () => void
+  onHistoryOpen: () => void
   onSearch: (query: string) => void
   authenticated: boolean
 }
@@ -42,6 +43,7 @@ export function SearchInput({
   filtersOpen,
   filtersActive,
   onToggleFilters,
+  onHistoryOpen,
   onSearch,
   authenticated,
 }: SearchInputProps) {
@@ -139,6 +141,7 @@ export function SearchInput({
   }, [historyOpen])
 
   async function loadHistory() {
+    onHistoryOpen()
     setHistoryOpen(true)
     setHistoryError(null)
     if (!authenticated) {
@@ -235,7 +238,7 @@ export function SearchInput({
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Show recent searches" aria-expanded={historyOpen} onMouseDown={(event) => event.preventDefault()} onClick={toggleHistory}>
           <Clock3 className="h-4 w-4 text-gray-500" aria-hidden="true" />
         </Button>
-        <Button type="button" variant="ghost" size="sm" aria-label="Research filters" aria-expanded={filtersOpen} aria-controls="research-filters" onClick={onToggleFilters} className="relative px-2">
+        <Button type="button" variant="ghost" size="sm" aria-label="Research filters" aria-expanded={filtersOpen} aria-controls="research-filters" onClick={() => { setHistoryOpen(false); onToggleFilters() }} className="relative px-2">
           <SlidersHorizontal className="h-4 w-4 text-gray-500" aria-hidden="true" />
           <span className="hidden sm:inline">Filters</span>
           {filtersActive ? <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-luxcie-sage ring-2 ring-white" aria-label="Active filters" /> : null}

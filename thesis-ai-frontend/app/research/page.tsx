@@ -20,6 +20,7 @@ import { Pagination } from "@/components/Pagination"
 import { getResearchErrorMessage } from "@/lib/errors"
 import { DEFAULT_RESULT_LIMIT, RECENT_YEARS, SEARCH_QUERY_MAX_LENGTH } from "@/lib/constants"
 import { APP_NAME } from "@/lib/config"
+import { WorkspaceSidebar } from "@/components/WorkspaceSidebar"
 
 const EMPTY_RESPONSE: LuxcieResearchResponse = { review: "", papers: [] }
 const GUEST_SEARCH_LIMIT = 3
@@ -415,7 +416,9 @@ export default function ResearchPage() {
   }, [authLoading, data, loading, openAuthModal, researchPending, resultQuery, savedResultId, user])
 
   return (
-    <div className="research-page luxcie-fade-in flex min-h-screen h-dvh flex-col bg-white">
+    <div className="research-page luxcie-fade-in flex min-h-screen h-dvh flex-col overflow-hidden bg-white md:flex-row">
+      <WorkspaceSidebar />
+      <div className="workspace-content flex min-h-0 min-w-0 flex-1 flex-col">
       <ResearchHeader
         query={queryInput}
         onQueryChange={setQueryInput}
@@ -501,6 +504,7 @@ export default function ResearchPage() {
         <button type="button" onClick={() => setSavedNotice(false)} className="ml-1 rounded px-1 text-white/70 hover:text-white" aria-label="Dismiss save confirmation"><X className="h-4 w-4" aria-hidden="true" /></button>
       </div> : null}
       <AuthModal open={authModalOpen} message={authModalMessage} onClose={() => setAuthModalOpen(false)} />
+      </div>
     </div>
   )
 }

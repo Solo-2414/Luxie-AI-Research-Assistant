@@ -81,7 +81,7 @@ export function SourcesPane({ papers, referenceCounts, activeId, loading }: Sour
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent align="end" alignItemWithTrigger={false} className="w-[min(17rem,calc(100vw-2rem))] min-w-0">
               <SelectItem value="newest">Publication Date (Newest First)</SelectItem>
               <SelectItem value="oldest">Publication Date (Oldest First)</SelectItem>
               <SelectItem value="most-cited">Citation Impact (Highest)</SelectItem>

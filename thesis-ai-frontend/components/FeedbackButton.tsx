@@ -7,11 +7,12 @@ import { MessageCircle } from 'lucide-react'
 export function FeedbackButton() {
   const pathname = usePathname()
   const isLandingPage = pathname === '/' || pathname === '/landing'
+  const isResearchPage = pathname === '/research'
 
   return (
     <>
       <Script src="https://tally.so/widgets/embed.js" strategy="lazyOnload" />
-      <button
+      {!isResearchPage ? <button
         type="button"
         data-tally-open="kdLYYR"
         data-tally-layout="modal"
@@ -25,7 +26,7 @@ export function FeedbackButton() {
           <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-luxcie-clay ring-2 ring-luxcie-sage-soft" />
         </span>
         <span className="hidden pr-0.5 sm:inline">Share feedback</span>
-      </button>
+      </button> : null}
     </>
   )
 }

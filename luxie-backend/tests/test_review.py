@@ -65,8 +65,12 @@ async def test_literature_review_streams_with_google_genai(monkeypatch):
             assert model == "gemini-test"
             assert "Research query: test query" in contents
             assert config.temperature == 0.3
-            yield SimpleNamespace(text="Review ")
-            yield SimpleNamespace(text="text")
+
+            async def responses():
+                yield SimpleNamespace(text="Review ")
+                yield SimpleNamespace(text="text")
+
+            return responses()
 
     class FakeAio:
         models = FakeModels()

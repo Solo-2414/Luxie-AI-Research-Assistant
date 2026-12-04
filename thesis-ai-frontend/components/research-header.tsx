@@ -5,7 +5,6 @@ import { TransitionLink } from "@/components/TransitionLink"
 import { Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SearchInput } from "@/components/SearchInput"
-import { ThemeToggle } from "@/components/ThemeToggle"
 import { DEFAULT_RESULT_LIMIT, RECENT_YEARS } from "@/lib/constants"
 import { APP_NAME } from "@/lib/config"
 
@@ -104,9 +103,6 @@ export function ResearchHeader({
           </span>
           <span className="text-sm font-semibold tracking-tight text-luxcie-ink transition-colors group-hover:text-luxcie-sage">{APP_NAME}</span>
         </TransitionLink>
-        {authenticated ? <TransitionLink href="/library" className="shrink-0 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 sm:mt-1 sm:px-3">Library</TransitionLink> : null}
-        <ThemeToggle className="sm:mt-1" />
-
         <div ref={filtersRef} className="relative flex w-full min-w-0 max-w-3xl flex-1 flex-col">
           <SearchInput
             query={query}
@@ -118,6 +114,7 @@ export function ResearchHeader({
             onToggleFilters={() => setFiltersOpen((open) => !open)}
             onSearch={handleSearch}
             authenticated={authenticated}
+            onHistoryOpen={() => setFiltersOpen(false)}
           />
           {guestSearchesLeft !== null ? (
             <div aria-live="polite" className="mt-1.5 flex items-center justify-center gap-2 text-xs text-gray-500 sm:justify-start sm:pl-4">

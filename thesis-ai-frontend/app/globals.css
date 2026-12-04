@@ -172,6 +172,14 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(button, a, input, select, textarea) {
+      transition: color 180ms ease, background-color 180ms ease,
+        border-color 180ms ease, box-shadow 180ms ease, opacity 180ms ease,
+        transform 180ms ease;
+    }
+  }
 }
 
 .skip-link {
@@ -425,8 +433,16 @@ html.dark [class~="divide-[#14211f]/10"] > :not(:last-child) {
     visibility: hidden !important;
   }
 
-  .research-page > :not(.print-document) {
+  .research-page > :not(.workspace-content) {
     display: none !important;
+  }
+
+  .workspace-content > :not(.print-document) {
+    display: none !important;
+  }
+
+  .workspace-content {
+    display: block !important;
   }
 
   .research-page {

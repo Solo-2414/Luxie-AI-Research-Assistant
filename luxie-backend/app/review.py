@@ -133,7 +133,7 @@ async def generate_literature_review(
         try:
             for model_name in available_models:
                 try:
-                    stream = client.aio.models.generate_content_stream(
+                    stream = await client.aio.models.generate_content_stream(
                         model=model_name,
                         contents=prompt,
                         config=types.GenerateContentConfig(

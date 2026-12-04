@@ -15,6 +15,7 @@ interface ThemeContextValue {
   preference: ThemePreference
   resolvedTheme: Theme
   nextPreference: ThemePreference
+  setThemePreference: (preference: ThemePreference) => void
   toggleTheme: () => void
 }
 
@@ -56,8 +57,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.style.colorScheme = resolvedTheme
   }, [initialized, resolvedTheme])
 
-  const toggleTheme = useCallback(() => {
-    const nextPreference = getNextThemePreference(preference, resolvedTheme, systemTheme)
+  const setThemePreference = useCallback((nextPreference: ThemePreference) => {
     setPreference(nextPreference)
     try {
       if (nextPreference === "system") {
@@ -68,11 +68,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error("Unable to save the theme preference.", error)
     }
-  }, [preference, resolvedTheme, systemTheme])
+  }, [])
+
+  const toggleTheme = useCallback(() => {
+    setThemePreference(getNextThemePreference(preference, resolvedTheme, systemTheme))
+  }, [preference, resolvedTheme, setThemePreference, systemTheme])
 
   const value = useMemo(
-    () => ({ preference, resolvedTheme, nextPreference, toggleTheme }),
-    [nextPreference, preference, resolvedTheme, toggleTheme],
+    () => ({ preference, resolvedTheme, nextPreference, setThemePreference, toggleTheme }),
+    [nextPreference, preference, resolvedTheme, setThemePreference, toggleTheme],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

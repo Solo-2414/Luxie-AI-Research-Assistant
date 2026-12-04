@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+import { API_BASE_URL } from "@/lib/config"
 
 export interface AuthUser {
   id: number
@@ -13,7 +13,7 @@ export interface AuthUser {
 interface AuthContextValue {
   user: AuthUser | null
   loading: boolean
-  login: () => Promise<void>
+  login: (user?: AuthUser) => Promise<void>
   logout: () => Promise<void>
   checkSession: () => Promise<void>
 }
@@ -52,9 +52,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
-  const login = useCallback(async () => {
-    await checkSession()
-  }, [checkSession])
+  const login = useCallback(
+    async (authUser?: AuthUser) => {
+      if (authUser) {
+        setUser(authUser)
+        setLoading(false)
+        return
+      }
+      await checkSession()
+    },
+    [checkSession],
+  )
 
   useEffect(() => {
     void checkSession()

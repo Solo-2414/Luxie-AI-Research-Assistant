@@ -14,9 +14,7 @@ from .schemas import Paper
 
 load_dotenv()
 
-_cached_flash_models: list[Any] | None = None
-_last_cache_time = 0.0
-_last_cache_key: str | None = None
+_model_cache: dict[str, tuple[float, list[str]]] = {}
 MODEL_CACHE_TTL_SECONDS = 60 * 60
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
 
@@ -41,29 +39,24 @@ def _format_papers(papers: list[Paper]) -> str:
     return "\n\n".join(blocks)
 
 
-async def get_cached_models(api_key: str) -> list[Any]:
-    global _cached_flash_models, _last_cache_time, _last_cache_key
-
+async def get_cached_models(api_key: str) -> list[str]:
     now = time.monotonic()
-    if (
-        _cached_flash_models is not None
-        and _last_cache_key == api_key
-        and now - _last_cache_time < MODEL_CACHE_TTL_SECONDS
-    ):
-        return _cached_flash_models
+    cached = _model_cache.get(api_key)
+    if cached is not None and now - cached[0] < MODEL_CACHE_TTL_SECONDS:
+        return cached[1]
 
     genai.configure(api_key=api_key)
     models = [
-        model
+        model.name
         for model in genai.list_models()
         if "generateContent" in (model.supported_generation_methods or [])
         and model.name.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower()
     ]
-    _cached_flash_models = models
-    _last_cache_time = now
-    _last_cache_key = api_key
+    if not models:
+        print(f"[review] Model '{GEMINI_MODEL}' was not listed for this key; trying it directly")
+        models = [GEMINI_MODEL]
+    _model_cache[api_key] = (now, models)
     return models
-
 async def generate_literature_review(
     query: str, papers: list[Paper]
 ) -> AsyncGenerator[str, None]:
@@ -81,17 +74,19 @@ async def generate_literature_review(
     )
 
     prompt = f"Research query: {query}\n\nPapers:\n{_format_papers(papers)}\n\nWrite a literature review that cites these sources."
+    started = False
     for key_index, current_key in enumerate(api_keys, start=1):
         try:
             available_models = await get_cached_models(current_key)
         except Exception as error:
             print(f"Gemini key {key_index} could not list models; trying the next key: {error}")
             continue
+        genai.configure(api_key=current_key)
 
-        for model in available_models:
+        for model_name in available_models:
             try:
                 model_client = genai.GenerativeModel(
-                    model_name=model.name,
+                    model_name=model_name,
                     system_instruction=system_instruction,
                 )
                 generation_config = genai.GenerationConfig(temperature=0.3)
@@ -109,16 +104,21 @@ async def generate_literature_review(
                 async for response in stream:
                     text = getattr(response, "text", "")
                     if text:
+                        started = True
                         yield text
                 return
             except (ResourceExhausted, NotFound) as error:
-                print(f"Model {model.name} failed on Key {key_index}, trying next: {error}")
+                print(f"Model {model_name} failed on Key {key_index}, trying next: {error}")
                 continue
             except Exception as error:
+                if started:
+                    print(f"Model {model_name} failed mid-stream: {error}")
+                    yield "\n\n[The review was interrupted. Please try again.]"
+                    return
                 status_code = getattr(error, "status_code", None)
                 message = str(error).lower()
                 if status_code not in (404, 429) and "404" not in message and "429" not in message:
-                    print(f"Model {model.name} failed on Key {key_index}, trying next: {error}")
+                    print(f"Model {model_name} failed on Key {key_index}, trying next: {error}")
                 continue
 
     yield "Literature review is temporarily unavailable due to high API demand. Please view the sources below."

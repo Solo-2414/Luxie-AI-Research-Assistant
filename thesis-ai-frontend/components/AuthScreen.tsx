@@ -4,9 +4,9 @@ import { type FormEvent, type ReactNode, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Eye, EyeOff, Loader2, Search, Sparkles } from "lucide-react"
 import { TransitionLink } from "@/components/TransitionLink"
-import { useAuth } from "@/context/AuthContext"
+import { useAuth, type AuthUser } from "@/context/AuthContext"
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+import { API_BASE_URL } from "@/lib/config"
 
 type AuthMode = "login" | "signup"
 
@@ -83,9 +83,9 @@ export function AuthScreen({ mode }: AuthScreenProps) {
         credentials: "include",
         body: JSON.stringify(isSignup ? { email, password, full_name: name } : { email, password }),
       })
-      const body = (await response.json().catch(() => null)) as { detail?: string } | null
+      const body = (await response.json().catch(() => null)) as (AuthUser & { detail?: string }) | null
       if (!response.ok) throw new Error(typeof body?.detail === "string" ? body.detail : "Unable to authenticate")
-      await login()
+      await login(body?.id ? { id: body.id, email: body.email, full_name: body.full_name } : undefined)
       router.push("/research")
     } catch (requestError) {
       setMessage(requestError instanceof TypeError ? `Unable to reach the API at ${API_BASE_URL}.` : requestError instanceof Error ? requestError.message : "Unable to authenticate")

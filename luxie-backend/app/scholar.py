@@ -89,10 +89,11 @@ async def fetch_openalex(
 ) -> list[Paper]:
     """Fetches open-access papers from OpenAlex."""
     sort = "publication_date:desc" if sort_by_recent else "relevance_score:desc"
-    url = f"https://api.openalex.org/works?search={query}&per-page={limit}&sort={sort}"
+    url = "https://api.openalex.org/works"
+    params = {"search": query, "per-page": limit, "sort": sort}
     headers = {"User-Agent": "Luxcie-AI-Research-Assistant/1.0"}
     try:
-        response = await client.get(url, headers=headers, timeout=10.0)
+        response = await client.get(url, params=params, headers=headers, timeout=10.0)
         if response.status_code != 200:
             return []
 
@@ -141,9 +142,16 @@ async def fetch_arxiv(
 ) -> list[Paper]:
     """Fetches open-access papers from ArXiv API."""
     sort_by = "submittedDate" if sort_by_recent else "relevance"
-    url = f"http://export.arxiv.org/api/query?search_query=all:{query}&start=0&max_results={limit}&sortBy={sort_by}&sortOrder=descending"
+    url = "https://export.arxiv.org/api/query"
+    params = {
+        "search_query": f"all:{query}",
+        "start": 0,
+        "max_results": limit,
+        "sortBy": sort_by,
+        "sortOrder": "descending",
+    }
     try:
-        response = await client.get(url, timeout=10.0)
+        response = await client.get(url, params=params, timeout=10.0, follow_redirects=True)
         if response.status_code != 200:
             return []
 

@@ -1,4 +1,3 @@
-from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field, field_serializer
@@ -44,6 +43,26 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
+
+class SavedResearchCreate(BaseModel):
+    query: str = Field(..., min_length=1, max_length=500)
+    review_text: str = Field(..., max_length=100_000)
+    papers: list[Paper] = Field(default_factory=list, max_length=100)
+
+
+class SavedResearchSummary(BaseModel):
+    id: int
+    query: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class SavedResearchResponse(SavedResearchSummary):
+    review_text: str
+    papers: list[Paper]
 
 
 class SearchHistoryCreate(BaseModel):

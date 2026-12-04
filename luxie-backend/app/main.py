@@ -2,34 +2,40 @@ import json
 import hashlib
 import math
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
+from starlette.background import BackgroundTask
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.coder import Coder
 from fastapi_cache.decorator import cache
 import google.generativeai as genai
-from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
-from slowapi.util import get_remote_address
 from sqlalchemy import select
 
-from .database import Base, engine, get_db
-from .auth_utils import decode_access_token
+from .database import SessionLocal, get_db
+from .limiter import REDIS_URL, limiter
 from .models import SearchHistory, User
 from .review import generate_literature_review
-from .routers.auth import get_cookie_token, get_current_user, get_optional_current_user, router as auth_router
+from .routers.auth import get_cookie_token, get_current_user, get_optional_current_user, resolve_user, router as auth_router
+from .routers.saved import router as saved_router
 from .schemas import Paper, ResearchRequest, ResearchResponse, SearchHistoryCreate, SearchHistoryResponse
 from .scholar import ScholarError, fetch_citing_papers, search_papers
 
 load_dotenv()
 
-app = FastAPI(title="Luxcie AI Research Assistant")
-limiter = Limiter(key_func=get_remote_address)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_cache()
+    yield
+
+
+app = FastAPI(title="Luxcie AI Research Assistant", lifespan=lifespan)
 app.state.limiter = limiter
 
 
@@ -39,12 +45,17 @@ async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) 
 
 app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 app.include_router(auth_router)
+app.include_router(saved_router)
 
 
-@app.on_event("startup")
-def create_database_tables() -> None:
-    Base.metadata.create_all(bind=engine)
-    FastAPICache.init(InMemoryBackend())
+def init_cache() -> None:
+    if REDIS_URL:
+        from fastapi_cache.backends.redis import RedisBackend
+        from redis import asyncio as aioredis
+
+        FastAPICache.init(RedisBackend(aioredis.from_url(REDIS_URL)), prefix="luxcie")
+    else:
+        FastAPICache.init(InMemoryBackend())
 
 configured_origins = [
     origin.strip().rstrip("/")
@@ -147,7 +158,19 @@ def has_valid_bearer_token(request: Request) -> bool:
     authorization = request.headers.get("Authorization", "")
     scheme, _, token = authorization.partition(" ")
     token = token if scheme.lower() == "bearer" else get_cookie_token(request)
-    return bool(token) and decode_access_token(token) is not None
+    if not token:
+        return False
+    with SessionLocal() as session:
+        return resolve_user(session, token) is not None
+
+
+def record_search_history(user_id: int, query: str, results_count: int) -> None:
+    try:
+        with SessionLocal() as session:
+            session.add(SearchHistory(user_id=user_id, query=query, results_count=results_count))
+            session.commit()
+    except Exception as exc:
+        print(f"[history] Failed to record search history: {type(exc).__name__}: {exc}")
 
 
 def optimize_failed_query(query: str) -> str:
@@ -246,7 +269,6 @@ async def cached_search_papers(
     end_year: int | None,
     sort_by_recent: bool,
     sort_by: str,
-    page: int,
 ) -> tuple[list[Any], str | None, dict[str, int]]:
     return await search_papers(
         query=query,
@@ -268,7 +290,6 @@ async def research(
     request: Request,
     payload: ResearchRequest,
     current_user: User | None = Depends(get_optional_current_user),
-    db=Depends(get_db),
     sort_by: str = Query("relevance", enum=["relevance", "citations", "newest", "oldest"]),
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=50),
@@ -288,7 +309,6 @@ async def research(
             end_year=payload.end_year,
             sort_by_recent=payload.sort_by_recent,
             sort_by=effective_sort,
-            page=page,
         )
         print(f"[search] Initial search returned {len(papers)} papers")
         if not papers:
@@ -304,7 +324,6 @@ async def research(
                     end_year=payload.end_year,
                     sort_by_recent=payload.sort_by_recent,
                     sort_by=effective_sort,
-                    page=page,
                 )
                 print(f"[search] Retry search returned {len(retry_papers)} papers")
                 if retry_papers:
@@ -317,22 +336,17 @@ async def research(
     except ScholarError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    is_guest = not has_valid_bearer_token(request)
+    is_guest = current_user is None
     total_results = len(papers)
     offset = (page - 1) * limit
     paginated_papers = papers[offset : offset + limit]
     total_pages = math.ceil(total_results / limit) if total_results else 0
 
-    if current_user is not None:
-        db.add(
-            SearchHistory(
-                user_id=current_user.id,
-                query=query,
-                results_count=total_results,
-            )
-        )
-        db.commit()
-
+    history_task = (
+        BackgroundTask(record_search_history, current_user.id, query, total_results)
+        if current_user is not None
+        else None
+    )
     async def event_stream():
         metadata = {
             "type": "papers",
@@ -362,4 +376,5 @@ async def research(
         event_stream(),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        background=history_task,
     )

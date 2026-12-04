@@ -10,7 +10,7 @@ import {
   Check,
   ChevronRight,
   CircleDashed,
-  Database,
+  Database,  
   Download,
   FileCheck2,
   Search,

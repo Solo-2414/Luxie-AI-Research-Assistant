@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import time
 from collections.abc import AsyncGenerator
@@ -37,25 +38,70 @@ def _format_papers(papers: list[Paper]) -> str:
     return "\n\n".join(blocks)
 
 
+def _list_generation_models(api_key: str) -> list[str]:
+    client = genai.Client(api_key=api_key)
+    try:
+        return [
+            model.name
+            for model in client.models.list()
+            if model.name and "generateContent" in (model.supported_actions or [])
+        ]
+    finally:
+        client.close()
+
+
+async def warn_if_gemini_model_unavailable() -> None:
+    api_keys = _get_api_keys()
+    if not api_keys:
+        return
+
+    checked_keys = 0
+    lookup_errors = 0
+    for api_key in api_keys:
+        try:
+            models = await asyncio.to_thread(_list_generation_models, api_key)
+        except Exception as error:
+            lookup_errors += 1
+            print(
+                f"[startup] Could not verify Gemini model '{GEMINI_MODEL}' "
+                f"({type(error).__name__})."
+            )
+            continue
+
+        checked_keys += 1
+        if any(model.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower() for model in models):
+            return
+
+    if checked_keys:
+        details = (
+            f" Model lists could not be checked for {lookup_errors} configured key(s)."
+            if lookup_errors
+            else ""
+        )
+        print(
+            f"[startup] WARNING: Gemini model '{GEMINI_MODEL}' was not found "
+            f"for any configured API key; review generation may fail.{details}"
+        )
+    elif lookup_errors:
+        print(
+            f"[startup] WARNING: Unable to verify Gemini model '{GEMINI_MODEL}' "
+            "against the configured API keys; review generation may fail."
+        )
+
+
 async def get_cached_models(api_key: str) -> list[str]:
     now = time.monotonic()
     cached = _model_cache.get(api_key)
     if cached is not None and now - cached[0] < MODEL_CACHE_TTL_SECONDS:
         return cached[1]
 
-    client = genai.Client(api_key=api_key)
-    try:
-        models = [
-            model.name
-            for model in client.models.list()
-            if model.name
-            and "generateContent" in (model.supported_actions or [])
-            and model.name.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower()
-        ]
-    finally:
-        client.close()
+    models = [
+        model_name
+        for model_name in _list_generation_models(api_key)
+        if model_name.rsplit("/", 1)[-1].lower() == GEMINI_MODEL.lower()
+    ]
     if not models:
-        print(f"[review] Model '{GEMINI_MODEL}' was not listed for this key; trying it directly")
+        print(f"[review] WARNING: Model '{GEMINI_MODEL}' was not listed for this key; trying it directly")
         models = [GEMINI_MODEL]
     _model_cache[api_key] = (now, models)
     return models

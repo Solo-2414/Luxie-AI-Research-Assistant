@@ -1,3 +1,5 @@
+export const APP_NAME = "Luxcie AI"
+
 const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL
 
 if (!configuredApiUrl && process.env.NODE_ENV === "production") {

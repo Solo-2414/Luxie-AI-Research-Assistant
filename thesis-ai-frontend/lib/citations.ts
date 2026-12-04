@@ -42,7 +42,7 @@ export function findPaperIndexForCitation(citation: string, papers: PaperSource[
 
 /** Count how many times each paper is referenced across the review text. */
 export function countReferences(review: string, papers: PaperSource[]): number[] {
-  const counts = new Array(papers.length).fill(0)
+  const counts = Array.from({ length: papers.length }, () => 0)
   const citationRegex = /\[([^\]]+)\]/g
   let match: RegExpExecArray | null
   while ((match = citationRegex.exec(review)) !== null) {

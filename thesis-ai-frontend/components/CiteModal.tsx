@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Check, Copy, Quote, X } from "lucide-react"
 import type { PaperSource } from "@/lib/types"
-import { formatAuthors, lastName } from "@/lib/citations"
+import { formatCitation, type CitationStyle } from "@/lib/format-citation"
 
 interface CiteModalProps {
   paper: PaperSource
@@ -11,42 +11,24 @@ interface CiteModalProps {
   onClose: () => void
 }
 
-type CitationFormat = "APA" | "MLA" | "BibTeX"
-
-function formatCitation(paper: PaperSource, format: CitationFormat): string {
-  const authors = paper.authors.length > 0 ? paper.authors : ["Unknown Author"]
-  const year = paper.year ?? "n.d."
-  const venue = paper.venue ?? paper.source ?? ""
-  const title = paper.title.trim()
-
-  if (format === "MLA") {
-    const authorText = authors.length > 1 ? `${authors[0]}, et al.` : authors[0]
-    return `${authorText}. "${title}." ${venue ? `${venue}, ` : ""}${year}.`
-  }
-
-  if (format === "BibTeX") {
-    const key = `${lastName(authors[0])}${paper.year ?? "nd"}${title.split(/\s+/)[0] ?? "paper"}`
-      .replace(/[^a-zA-Z0-9]/g, "")
-      .toLowerCase()
-    return `@article{${key},\n  title = {${title}},\n  author = {${authors.join(" and ")}},\n  year = {${paper.year ?? ""}},${venue ? `\n  journal = {${venue}},` : ""}${paper.url ? `\n  url = {${paper.url}},` : ""}\n}`
-  }
-
-  const apaAuthors = authors.length > 3 ? `${formatAuthors(authors)}` : authors.join(", ")
-  return `${apaAuthors} (${year}). ${title}.${venue ? ` ${venue}.` : ""}${paper.url ? ` ${paper.url}` : ""}`
-}
-
 export function CiteModal({ paper, open, onClose }: CiteModalProps) {
-  const [copied, setCopied] = useState<CitationFormat | null>(null)
+  const [copied, setCopied] = useState<CitationStyle | null>(null)
   const [copyError, setCopyError] = useState<string | null>(null)
+  const copyTimeoutRef = useRef<number | null>(null)
+
+  useEffect(() => () => {
+    if (copyTimeoutRef.current !== null) window.clearTimeout(copyTimeoutRef.current)
+  }, [])
 
   if (!open) return null
 
-  async function copyCitation(format: CitationFormat) {
+  async function copyCitation(format: CitationStyle) {
     try {
       await navigator.clipboard.writeText(formatCitation(paper, format))
       setCopied(format)
       setCopyError(null)
-      window.setTimeout(() => setCopied(null), 1600)
+      if (copyTimeoutRef.current !== null) window.clearTimeout(copyTimeoutRef.current)
+      copyTimeoutRef.current = window.setTimeout(() => setCopied(null), 1600)
     } catch {
       setCopyError("Clipboard access is unavailable. Select and copy the citation text instead.")
     }
@@ -71,7 +53,7 @@ export function CiteModal({ paper, open, onClose }: CiteModalProps) {
 
         <div className="mt-5 space-y-3">
           {copyError ? <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{copyError}</p> : null}
-          {(["APA", "MLA", "BibTeX"] as CitationFormat[]).map((format) => (
+          {(["APA", "MLA", "Chicago", "BibTeX"] as CitationStyle[]).map((format) => (
             <section key={format} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-slate-800">{format}</h3>

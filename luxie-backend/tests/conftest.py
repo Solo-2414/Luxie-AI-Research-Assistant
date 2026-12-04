@@ -5,6 +5,8 @@ _db_file = os.path.join(tempfile.mkdtemp(), "test.db")
 # Set before the app imports so .env values (Supabase, Redis) are never used by tests.
 os.environ["DATABASE_URL"] = f"sqlite:///{_db_file}"
 os.environ["REDIS_URL"] = ""
+os.environ["GOOGLE_API_KEYS"] = ""
+os.environ["GOOGLE_API_KEY"] = ""
 os.environ["SECRET_KEY"] = "test-secret-key-that-is-long-enough-for-hs256"
 os.environ["COOKIE_SECURE"] = "false"
 

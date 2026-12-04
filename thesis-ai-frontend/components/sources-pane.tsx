@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { FileSearch } from "lucide-react"
 import type { PaperSource } from "@/lib/types"
+import { RECENT_YEARS } from "@/lib/constants"
 import { paperId } from "@/lib/citations"
 import {
   Select,
@@ -31,9 +32,7 @@ export function SourcesPane({ papers, referenceCounts, activeId, loading }: Sour
   const [paperToExplore, setPaperToExplore] = useState<PaperSource | null>(null)
   const cardRefs = useRef<Map<string, HTMLElement>>(new Map())
   const currentYear = new Date().getFullYear()
-  const recentCount = papers.filter((paper) => paper.year !== null && paper.year >= currentYear - 5).length
-  const totalPapers = papers.length
-  const compliance = totalPapers === 0 ? 0 : Math.round((recentCount / totalPapers) * 100)
+  const recentCount = papers.filter((paper) => paper.year !== null && paper.year >= currentYear - RECENT_YEARS).length
 
   const ordered = useMemo(() => {
     const withIndex = papers.map((paper, originalIndex) => ({ paper, originalIndex }))
@@ -68,7 +67,7 @@ export function SourcesPane({ papers, referenceCounts, activeId, loading }: Sour
           )}
           {!loading && papers.length > 0 && (
             <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[0.7rem] font-medium text-green-700">
-              {compliance}% Thesis Compliant (Recent Literature)
+              {recentCount} of {papers.length} published in the last {RECENT_YEARS} years
             </span>
           )}
         </div>

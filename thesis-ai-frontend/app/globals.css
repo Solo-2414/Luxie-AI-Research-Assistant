@@ -174,6 +174,192 @@
   }
 }
 
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 0.5rem;
+  background: #14211f;
+  padding: 0.75rem 1rem;
+  color: white;
+  font-weight: 600;
+  transition: transform 160ms ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #4d7770;
+  outline-offset: 2px;
+}
+
+html.dark {
+  color-scheme: dark;
+  --luxcie-sage-soft: #233632;
+}
+
+html.dark body {
+  background-color: #101816;
+  color: #e7f0ed;
+}
+
+html.dark [class~="bg-[#f5f5f0]"] {
+  background-color: #101816;
+}
+
+html.dark [class~="bg-[#f5f5f0]/90"] {
+  background-color: rgb(16 24 22 / 90%);
+}
+
+html.dark [class~="bg-white"],
+html.dark [class~="bg-white/45"],
+html.dark [class~="bg-white/60"],
+html.dark [class~="bg-white/70"],
+html.dark [class~="bg-white/80"],
+html.dark [class~="bg-white/90"],
+html.dark [class~="bg-white/95"],
+html.dark [class~="bg-gray-50"],
+html.dark [class~="bg-gray-100"],
+html.dark [class~="bg-slate-50"],
+html.dark [class~="bg-slate-100"] {
+  background-color: #1b2925;
+}
+
+html.dark [class~="bg-gray-200"],
+html.dark [class~="bg-slate-200"] {
+  background-color: #30413c;
+}
+
+html.dark [class~="bg-[#14211f]"],
+html.dark [class~="bg-gray-900"],
+html.dark [class~="bg-slate-950"] {
+  background-color: #29433b;
+}
+
+html.dark [class~="bg-amber-50"],
+html.dark [class~="bg-amber-100"] {
+  background-color: #3d3020;
+}
+
+html.dark [class~="bg-rose-50"] {
+  background-color: #40272a;
+}
+
+html.dark [class~="bg-cyan-100"] {
+  background-color: #1e3940;
+}
+
+html.dark [class~="bg-lime-100"] {
+  background-color: #303b23;
+}
+
+html.dark [class~="bg-[#14211f]/10"]:hover,
+html.dark [class~="bg-gray-100"]:hover,
+html.dark [class~="bg-gray-50"]:hover,
+html.dark [class~="bg-slate-100"]:hover {
+  background-color: #30413c;
+}
+
+html.dark [class~="hover:bg-gray-50"]:hover,
+html.dark [class~="hover:bg-gray-100"]:hover,
+html.dark [class~="hover:bg-slate-100"]:hover {
+  background-color: #30413c;
+}
+
+html.dark [class~="hover:text-gray-900"]:hover,
+html.dark [class~="hover:text-slate-900"]:hover {
+  color: #e7f0ed;
+}
+
+html.dark [class~="text-[#14211f]"],
+html.dark [class~="text-luxcie-ink"],
+html.dark [class~="text-gray-950"],
+html.dark [class~="text-gray-900"],
+html.dark [class~="text-slate-950"],
+html.dark [class~="text-slate-900"] {
+  color: #e7f0ed;
+}
+
+html.dark [class~="text-[#14211f]/65"],
+html.dark [class~="text-[#14211f]/60"],
+html.dark [class~="text-[#14211f]/55"],
+html.dark [class~="text-[#14211f]/50"],
+html.dark [class~="text-[#14211f]/45"],
+html.dark [class~="text-[#14211f]/40"],
+html.dark [class~="text-[#14211f]/35"],
+html.dark [class~="text-[#14211f]/30"],
+html.dark [class~="text-[#14211f]/25"] {
+  color: color-mix(in srgb, #d7e3de 72%, transparent);
+}
+
+html.dark [class~="text-gray-800"],
+html.dark [class~="text-gray-700"],
+html.dark [class~="text-slate-800"],
+html.dark [class~="text-slate-700"] {
+  color: #d7e3de;
+}
+
+html.dark [class~="text-gray-600"],
+html.dark [class~="text-gray-500"],
+html.dark [class~="text-slate-600"],
+html.dark [class~="text-slate-500"],
+html.dark [class~="text-slate-400"] {
+  color: #aebfb8;
+}
+
+html.dark [class~="text-gray-400"],
+html.dark [class~="text-gray-300"],
+html.dark [class~="text-slate-300"] {
+  color: #91a59d;
+}
+
+html.dark [class~="text-[#4d7770]"],
+html.dark [class~="text-luxcie-sage"],
+html.dark [class~="text-luxcie-sage-dark"] {
+  color: #9ac7b9;
+}
+
+html.dark [class~="text-amber-900"],
+html.dark [class~="text-amber-800"] {
+  color: #f4cb83;
+}
+
+html.dark [class~="text-rose-800"],
+html.dark [class~="text-rose-700"] {
+  color: #ffb4b8;
+}
+
+html.dark [class~="text-cyan-800"] {
+  color: #9ce4f2;
+}
+
+html.dark [class~="text-lime-800"] {
+  color: #c7e89a;
+}
+
+html.dark [class~="border-[#14211f]/10"],
+html.dark [class~="border-[#14211f]/12"],
+html.dark [class~="border-[#14211f]/15"],
+html.dark [class~="border-[#14211f]/20"],
+html.dark [class~="border-gray-100"],
+html.dark [class~="border-gray-200"],
+html.dark [class~="border-slate-100"],
+html.dark [class~="border-slate-200"] {
+  border-color: #394a44;
+}
+
+html.dark [class~="divide-[#14211f]/10"] > :not(:last-child) {
+  border-color: #394a44;
+}
+
+.dark :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: #9ac7b9;
+}
+
 @keyframes luxcie-fade-up {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
@@ -217,6 +403,85 @@
 .feedback-button {
   animation: feedback-button-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both,
     feedback-button-glow 4.5s ease-in-out 700ms infinite;
+}
+
+.print-document {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0.75in;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .research-page > :not(.print-document) {
+    display: none !important;
+  }
+
+  .research-page {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-document,
+  .print-document * {
+    visibility: visible !important;
+  }
+
+  .print-document {
+    position: absolute;
+    inset: 0;
+    display: block !important;
+    width: 100%;
+    color: #111 !important;
+    font: 11pt/1.5 Georgia, serif;
+  }
+
+  .print-document h1 {
+    margin-bottom: 0.25in;
+    font-size: 20pt;
+  }
+
+  .print-document h2 {
+    margin-top: 0.3in;
+    font-size: 14pt;
+  }
+
+  .print-document ol {
+    list-style: decimal;
+    padding-left: 0.25in;
+  }
+
+  .print-document li {
+    margin: 0.12in 0;
+    break-inside: avoid;
+  }
+
+  .print-document button,
+  .print-document a {
+    color: #111 !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    text-decoration: none !important;
+    box-shadow: none !important;
+  }
+
+  .feedback-button {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

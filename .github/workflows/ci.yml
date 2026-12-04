@@ -36,4 +36,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: thesis-ai-frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: npx tsc --noEmit
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

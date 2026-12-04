@@ -1,3 +1,4 @@
+import asyncio
 import json
 import hashlib
 import math
@@ -10,6 +11,8 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.background import BackgroundTask
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
 from fastapi_cache import FastAPICache
 from fastapi_cache.backends.inmemory import InMemoryBackend
 from fastapi_cache.coder import Coder
@@ -21,10 +24,10 @@ from sqlalchemy import select
 from .database import SessionLocal, get_db
 from .limiter import REDIS_URL, limiter
 from .models import SearchHistory, User
-from .review import generate_literature_review
+from .review import generate_literature_review, warn_if_gemini_model_unavailable
 from .routers.auth import get_cookie_token, get_current_user, get_optional_current_user, resolve_user, router as auth_router
 from .routers.saved import router as saved_router
-from .schemas import Paper, ResearchRequest, ResearchResponse, SearchHistoryCreate, SearchHistoryResponse
+from .schemas import Paper, ResearchRequest, SearchHistoryCreate, SearchHistoryResponse
 from .scholar import ScholarError, fetch_citing_papers, search_papers
 
 load_dotenv()
@@ -32,6 +35,7 @@ load_dotenv()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_cache()
+    await warn_if_gemini_model_unavailable()
     yield
 
 
@@ -67,11 +71,23 @@ allowed_origins = list(dict.fromkeys(["http://localhost:3000", *configured_origi
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"https://[a-zA-Z0-9-]+\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def validate_request_origin(
+    request: Request,
+    call_next: RequestResponseEndpoint,
+) -> Response:
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origin = request.headers.get("origin")
+        if origin and origin.rstrip("/") not in allowed_origins:
+            return JSONResponse(status_code=403, content={"detail": "Untrusted request origin"})
+    return await call_next(request)
+
 
 @app.get("/")
 def read_root():
@@ -295,61 +311,82 @@ async def research(
     sort_by: Literal["relevance", "citations", "newest", "oldest"] = Query("relevance"),
     page: int = Query(1, ge=1),
     limit: int = Query(10, ge=1, le=50),
-) -> ResearchResponse:
-    query = payload.query.strip()
-    if not query:
+) -> StreamingResponse:
+    initial_query = payload.query.strip()
+    if not initial_query:
         raise HTTPException(status_code=400, detail="query must not be empty")
     effective_sort = "newest" if sort_by == "relevance" and payload.sort_by_recent else sort_by
     fetch_limit = min(50, max(limit, page * limit))
+    user_id = current_user.id if current_user is not None else None
+    history_state: dict[str, Any] = {
+        "query": initial_query,
+        "total_results": 0,
+        "should_record": False,
+    }
 
-    try:
-        print(f'[search] Initial database search for: "{query}"')
-        papers, fallback_msg, source_breakdown = await cached_search_papers(
-            query=query,
-            limit=fetch_limit,
-            start_year=payload.start_year,
-            end_year=payload.end_year,
-            sort_by_recent=payload.sort_by_recent,
-            sort_by=effective_sort,
-        )
-        print(f"[search] Initial search returned {len(papers)} papers")
-        if not papers:
-            print("[search] Initial result is empty; running Gemini query fallback")
-            optimized_query = optimize_failed_query(query)
-            print(f'[search] Optimized query returned: "{optimized_query}"')
-            if optimized_query and optimized_query != query:
-                print(f'[search] Retrying database search with: "{optimized_query}"')
-                retry_papers, retry_message, retry_breakdown = await cached_search_papers(
-                    query=optimized_query,
-                    limit=fetch_limit,
-                    start_year=payload.start_year,
-                    end_year=payload.end_year,
-                    sort_by_recent=payload.sort_by_recent,
-                    sort_by=effective_sort,
-                )
-                print(f"[search] Retry search returned {len(retry_papers)} papers")
-                if retry_papers:
-                    query = optimized_query
-                    papers = retry_papers
-                    source_breakdown = retry_breakdown
-                    fallback_msg = retry_message or f'Retried search as "{optimized_query}".'
-            else:
-                print("[search] Gemini returned the original query; skipping retry")
-    except ScholarError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    async def record_history_after_stream() -> None:
+        if user_id is not None and history_state["should_record"]:
+            await asyncio.to_thread(
+                record_search_history,
+                user_id,
+                history_state["query"],
+                history_state["total_results"],
+            )
 
-    is_guest = current_user is None
-    total_results = len(papers)
-    offset = (page - 1) * limit
-    paginated_papers = papers[offset : offset + limit]
-    total_pages = math.ceil(total_results / limit) if total_results else 0
+    history_task = BackgroundTask(record_history_after_stream)
 
-    history_task = (
-        BackgroundTask(record_search_history, current_user.id, query, total_results)
-        if current_user is not None
-        else None
-    )
     async def event_stream():
+        query = initial_query
+        yield f"data: {json.dumps({'type': 'status', 'stage': 'searching'})}\n\n"
+        try:
+            print(f'[search] Initial database search for: "{query}"')
+            papers, fallback_msg, source_breakdown = await cached_search_papers(
+                query=query,
+                limit=fetch_limit,
+                start_year=payload.start_year,
+                end_year=payload.end_year,
+                sort_by_recent=payload.sort_by_recent,
+                sort_by=effective_sort,
+            )
+            yield f"data: {json.dumps({'type': 'status', 'stage': 'ranking'})}\n\n"
+            print(f"[search] Initial search returned {len(papers)} papers")
+            if not papers:
+                print("[search] Initial result is empty; running Gemini query fallback")
+                optimized_query = optimize_failed_query(query)
+                print(f'[search] Optimized query returned: "{optimized_query}"')
+                if optimized_query and optimized_query != query:
+                    print(f'[search] Retrying database search with: "{optimized_query}"')
+                    retry_papers, retry_message, retry_breakdown = await cached_search_papers(
+                        query=optimized_query,
+                        limit=fetch_limit,
+                        start_year=payload.start_year,
+                        end_year=payload.end_year,
+                        sort_by_recent=payload.sort_by_recent,
+                        sort_by=effective_sort,
+                    )
+                    print(f"[search] Retry search returned {len(retry_papers)} papers")
+                    if retry_papers:
+                        query = optimized_query
+                        papers = retry_papers
+                        source_breakdown = retry_breakdown
+                        fallback_msg = retry_message or f'Retried search as "{optimized_query}".'
+                else:
+                    print("[search] Gemini returned the original query; skipping retry")
+        except ScholarError as exc:
+            print(f"[search] Source search failed: {type(exc).__name__}: {exc}")
+            yield f"data: {json.dumps({'type': 'error', 'phase': 'search', 'message': 'Search sources are temporarily unavailable. Please try again.'})}\n\n"
+            return
+        except Exception as exc:
+            print(f"[search] Unexpected failure: {type(exc).__name__}: {exc}")
+            yield f"data: {json.dumps({'type': 'error', 'phase': 'search', 'message': 'Something went wrong while searching. Please try again.'})}\n\n"
+            return
+
+        is_guest = user_id is None
+        total_results = len(papers)
+        offset = (page - 1) * limit
+        paginated_papers = papers[offset : offset + limit]
+        total_pages = math.ceil(total_results / limit) if total_results else 0
+        history_state.update(query=query, total_results=total_results, should_record=True)
         metadata = {
             "type": "papers",
             "total_results": total_results,
@@ -365,14 +402,14 @@ async def research(
         if not paginated_papers:
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
             return
+        yield f"data: {json.dumps({'type': 'status', 'stage': 'writing'})}\n\n"
         try:
             async for chunk in generate_literature_review(query, paginated_papers):
                 yield f"data: {json.dumps({'type': 'text', 'text': chunk})}\n\n"
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
-        except RuntimeError as exc:
-            yield f"data: {json.dumps({'type': 'error', 'message': str(exc)})}\n\n"
-        except Exception:
-            yield f"data: {json.dumps({'type': 'error', 'message': 'Gemini failed to generate the literature review'})}\n\n"
+        except Exception as exc:
+            print(f"[review] Generation failed: {type(exc).__name__}: {exc}")
+            yield f"data: {json.dumps({'type': 'error', 'phase': 'review', 'message': 'The literature review could not be generated.'})}\n\n"
 
     return StreamingResponse(
         event_stream(),

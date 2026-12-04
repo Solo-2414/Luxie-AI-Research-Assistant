@@ -25,7 +25,7 @@ function renderText(text: string, keyPrefix: string, papers: PaperSource[], acti
         <CitationBadge
           key={`${keyPrefix}-c${i}`}
           label={label}
-          matched={id !== null}
+          paper={id !== null ? papers[index] : null}
           active={id !== null && id === activeId}
           onActivate={() => id && onCite(id)}
         />

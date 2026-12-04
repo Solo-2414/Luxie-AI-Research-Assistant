@@ -27,6 +27,18 @@ def test_logout_revokes_previously_issued_token(client):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_untrusted_origin_cannot_use_cookie_authenticated_write(client):
+    register(client)
+
+    response = client.post(
+        "/api/auth/logout",
+        headers={"Origin": "https://attacker.vercel.app"},
+    )
+
+    assert response.status_code == 403
+    assert client.get("/api/auth/me").status_code == 200
+
+
 def test_login_is_rate_limited(client):
     register(client)
     codes = [
@@ -49,6 +61,10 @@ def test_saved_research_is_private_per_user(client):
     assert created.status_code == 201
     item_id = created.json()["id"]
     assert client.get(f"/api/saved/{item_id}").json()["papers"][0]["title"] == "T"
+    summary = client.get("/api/saved").json()[0]
+    assert summary["id"] == item_id
+    assert summary["paper_count"] == 1
+    assert summary["review_excerpt"] == "text"
 
     client.post("/api/auth/logout")
     register(client, "b@example.com")

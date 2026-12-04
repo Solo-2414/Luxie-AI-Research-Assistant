@@ -14,12 +14,28 @@ router = APIRouter(prefix="/api/saved", tags=["saved"])
 
 
 def _to_response(item: SavedResearch) -> SavedResearchResponse:
+    summary = _to_summary(item)
     return SavedResearchResponse(
+        id=summary.id,
+        query=summary.query,
+        created_at=summary.created_at,
+        paper_count=summary.paper_count,
+        review_excerpt=summary.review_excerpt,
+        review_text=item.review_text,
+        papers=json.loads(item.papers_json),
+    )
+
+
+def _to_summary(item: SavedResearch) -> SavedResearchSummary:
+    excerpt = " ".join(item.review_text.split())
+    if len(excerpt) > 240:
+        excerpt = excerpt[:237].rstrip() + "..."
+    return SavedResearchSummary(
         id=item.id,
         query=item.query,
         created_at=item.created_at,
-        review_text=item.review_text,
-        papers=json.loads(item.papers_json),
+        paper_count=len(json.loads(item.papers_json)),
+        review_excerpt=excerpt,
     )
 
 
@@ -52,8 +68,8 @@ def save_research(
 def list_saved_research(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> list[SavedResearch]:
-    return list(
+) -> list[SavedResearchSummary]:
+    items = list(
         db.scalars(
             select(SavedResearch)
             .where(SavedResearch.user_id == current_user.id)
@@ -61,6 +77,7 @@ def list_saved_research(
             .limit(100)
         )
     )
+    return [_to_summary(item) for item in items]
 
 
 @router.get("/{item_id}", response_model=SavedResearchResponse)

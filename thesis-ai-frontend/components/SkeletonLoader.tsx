@@ -1,3 +1,5 @@
+import { ResearchProgress } from "./skeletons"
+
 function SkeletonBar({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />
 }
@@ -25,7 +27,7 @@ function PaperSkeletonCard() {
   )
 }
 
-function ReviewLoadingSkeleton() {
+function ReviewLoadingSkeleton({ progressStage, coldStart }: { progressStage: string; coldStart: boolean }) {
   return (
     <section aria-label="Loading literature review" className="min-h-0">
       <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-4 sm:px-8">
@@ -35,7 +37,7 @@ function ReviewLoadingSkeleton() {
       <div className="mx-auto max-w-2xl space-y-5 px-4 py-8 sm:px-8" role="status" aria-label="Generating literature review">
         <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-luxcie-sage" aria-hidden="true" />
-          Generating literature review...
+          <ResearchProgress stage={progressStage} coldStart={coldStart} />
         </div>
         <div className="space-y-8" aria-hidden="true">
           <div className="space-y-3"><SkeletonBar className="h-5 w-44" /><SkeletonBar className="h-4 w-full" /><SkeletonBar className="h-4 w-full" /><SkeletonBar className="h-4 w-4/5" /></div>
@@ -47,25 +49,34 @@ function ReviewLoadingSkeleton() {
   )
 }
 
-function SourcesLoadingSkeleton() {
+function SourcesLoadingSkeleton({ progressStage, coldStart }: { progressStage: string; coldStart: boolean }) {
   return (
     <section aria-label="Loading paper sources" className="min-h-0">
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-4 sm:px-6">
         <div className="flex items-center gap-2"><SkeletonBar className="h-4 w-14" /><SkeletonBar className="h-5 w-6 rounded-full" /></div>
         <SkeletonBar className="h-8 w-28" />
       </div>
+      <div role="status" aria-live="polite" className="px-4 pt-3 text-xs font-medium text-gray-600 sm:px-6"><ResearchProgress stage={progressStage} coldStart={coldStart} /></div>
       <div className="space-y-3 px-4 py-5 sm:px-6">{Array.from({ length: 3 }).map((_, index) => <PaperSkeletonCard key={index} />)}</div>
     </section>
   )
 }
 
-export function SkeletonLoader({ activeTab = "review" }: { activeTab?: "review" | "sources" }) {
+export function SkeletonLoader({
+  activeTab = "review",
+  progressStage = "searching",
+  coldStart = false,
+}: {
+  activeTab?: "review" | "sources"
+  progressStage?: string
+  coldStart?: boolean
+}) {
   return (
     <div className="min-h-0 flex-1" aria-label="Loading research results" aria-busy="true">
-      <div className="sm:hidden">{activeTab === "review" ? <ReviewLoadingSkeleton /> : <SourcesLoadingSkeleton />}</div>
+      <div className="sm:hidden">{activeTab === "review" ? <ReviewLoadingSkeleton progressStage={progressStage} coldStart={coldStart} /> : <SourcesLoadingSkeleton progressStage={progressStage} coldStart={coldStart} />}</div>
       <div className="hidden min-h-0 flex-1 auto-rows-[minmax(28rem,auto)] grid-cols-1 md:grid md:grid-rows-1 md:overflow-hidden md:grid-cols-[1.1fr_0.9fr]">
-        <div className="min-h-0 border-gray-200 md:border-r"><ReviewLoadingSkeleton /></div>
-        <div className="min-h-0 border-t border-gray-200 md:border-t-0"><SourcesLoadingSkeleton /></div>
+        <div className="min-h-0 border-gray-200 md:border-r"><ReviewLoadingSkeleton progressStage={progressStage} coldStart={coldStart} /></div>
+        <div className="min-h-0 border-t border-gray-200 md:border-t-0"><SourcesLoadingSkeleton progressStage={progressStage} coldStart={coldStart} /></div>
       </div>
     </div>
   )

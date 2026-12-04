@@ -1,6 +1,7 @@
 "use client"
 
 import { TransitionLink } from "@/components/TransitionLink"
+import { APP_NAME } from "@/lib/config"
 import { LogIn, Sparkles, X } from "lucide-react"
 
 interface AuthModalProps {
@@ -21,7 +22,7 @@ export function AuthModal({ open, message, onClose }: AuthModalProps) {
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-luxcie-sage-soft text-luxcie-sage">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
         </div>
-        <h2 id="auth-modal-title" className="mt-4 text-lg font-semibold text-slate-900">Keep researching with Luxcie AI</h2>
+        <h2 id="auth-modal-title" className="mt-4 text-lg font-semibold text-slate-900">Keep researching with {APP_NAME}</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500">{message ?? "Sign in or create a free account to unlock unlimited research and exports."}</p>
         <div className="mt-5 flex gap-3">
           <TransitionLink href="/login" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-luxcie-ink px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-luxcie-sage-dark">

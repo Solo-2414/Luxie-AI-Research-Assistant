@@ -3,6 +3,7 @@
 import { forwardRef } from "react"
 import { ExternalLink, Quote } from "lucide-react"
 import type { PaperSource } from "@/lib/types"
+import { RECENT_YEARS } from "@/lib/constants"
 import { formatAuthors } from "@/lib/citations"
 import { cn } from "@/lib/utils"
 
@@ -49,11 +50,11 @@ export const SourceCard = forwardRef<HTMLElement, SourceCardProps>(function Sour
         </span>
         <span className={cn(
           "rounded-full border px-2 py-0.5 text-[0.7rem] font-medium",
-          paper.year !== null && paper.year >= currentYear - 5
+          paper.year !== null && paper.year >= currentYear - RECENT_YEARS
             ? "border-green-200 bg-green-50 text-green-700"
             : "border-gray-200 bg-gray-100 text-gray-500",
         )}>
-          {paper.year !== null && paper.year >= currentYear - 5 ? "Recent Study" : "Foundational Theory"}
+          {paper.year === null ? "Year unknown" : paper.year >= currentYear - RECENT_YEARS ? `Last ${RECENT_YEARS} yrs` : "Older"}
         </span>
         {paper.field ? (
           <span className="rounded-full border border-luxcie-sage/20 bg-luxcie-sage-soft px-2 py-0.5 text-[0.7rem] font-medium text-luxcie-ink">

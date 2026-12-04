@@ -1,14 +1,23 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, Field, field_serializer
+from pydantic import BaseModel, Field, field_serializer, model_validator
 
 
 class ResearchRequest(BaseModel):
-    query: str = Field(..., min_length=1, description="Research topic or question")
+    query: str = Field(..., min_length=1, max_length=500, description="Research topic or question")
     limit: int = Field(default=8, ge=2, le=20)
     start_year: int | None = None
     end_year: int | None = None
     sort_by_recent: bool = False
+
+    @model_validator(mode="after")
+    def validate_year_range(self) -> "ResearchRequest":
+        current_year = datetime.now().year
+        if any(year is not None and not 1900 <= year <= current_year for year in (self.start_year, self.end_year)):
+            raise ValueError(f"Publication years must be between 1900 and {current_year}")
+        if self.start_year is not None and self.end_year is not None and self.start_year > self.end_year:
+            raise ValueError("start_year must not be later than end_year")
+        return self
 
 
 class Paper(BaseModel):
@@ -55,9 +64,8 @@ class SavedResearchSummary(BaseModel):
     id: int
     query: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
+    paper_count: int
+    review_excerpt: str
 
 
 class SavedResearchResponse(SavedResearchSummary):

@@ -1,15 +1,17 @@
 import type { LuxcieResearchResponse, PaperSource } from "./types"
 
-import { API_BASE_URL } from "./config"
+import { API_BASE_URL, APP_NAME } from "./config"
 const RESEARCH_URL = `${API_BASE_URL}/api/research`
 
 export class ResearchApiError extends Error {
   status: number
+  isReviewFailure: boolean
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, isReviewFailure = false) {
     super(message)
     this.name = "ResearchApiError"
     this.status = status
+    this.isReviewFailure = isReviewFailure
   }
 }
 
@@ -18,6 +20,19 @@ export interface SearchHistoryItem {
   query: string
   results_count: number
   timestamp: string
+}
+
+export interface SavedResearchSummary {
+  id: number
+  query: string
+  createdAt: string
+  paperCount: number
+  reviewExcerpt: string
+}
+
+export interface SavedResearchItem extends SavedResearchSummary {
+  reviewText: string
+  papers: PaperSource[]
 }
 
 interface BackendPaper {
@@ -30,6 +45,19 @@ interface BackendPaper {
   citation_count?: number | null
   source?: string | null
   venue?: string | null
+}
+
+interface BackendSavedResearchSummary {
+  id: number
+  query: string
+  created_at: string
+  paper_count: number
+  review_excerpt: string
+}
+
+interface BackendSavedResearchItem extends BackendSavedResearchSummary {
+  review_text: string
+  papers: BackendPaper[]
 }
 
 interface BackendResearchResponse {
@@ -45,7 +73,9 @@ interface BackendResearchResponse {
 }
 
 interface ResearchStreamEvent {
-  type?: "papers" | "text" | "done" | "error"
+  type?: string
+  stage?: string
+  phase?: string
   papers?: BackendPaper[]
   fallback_message?: string | null
   is_guest?: boolean
@@ -58,18 +88,12 @@ interface ResearchStreamEvent {
   source_breakdown?: Record<string, number>
 }
 
-function errorMessageFromBody(body: unknown, status: number): string {
-  if (body && typeof body === "object" && "detail" in body) {
-    const detail = (body as { detail: unknown }).detail
-    if (typeof detail === "string" && detail.trim()) return detail
-    if (Array.isArray(detail)) {
-      const first = detail[0]
-      if (first && typeof first === "object" && "msg" in first) {
-        return String((first as { msg: unknown }).msg)
-      }
-    }
-  }
-  return `Research request failed (${status})`
+function errorMessageForStatus(status: number): string {
+  if (status === 429) return "Too many requests, please wait a moment."
+  if (status >= 500) return "Something went wrong on our side."
+  if (status === 401 || status === 403) return "Please sign in to continue."
+  if (status === 404) return "We couldn't find that item."
+  return "Please check your request and try again."
 }
 
 export function mapPaper(paper: BackendPaper): PaperSource {
@@ -110,6 +134,76 @@ export async function deleteSearchHistory(id: number): Promise<void> {
     credentials: "include",
   })
   if (!response.ok) throw new ResearchApiError("Unable to delete search history item", response.status)
+}
+
+function mapSavedResearchSummary(item: BackendSavedResearchSummary): SavedResearchSummary {
+  return {
+    id: item.id,
+    query: item.query,
+    createdAt: item.created_at,
+    paperCount: item.paper_count,
+    reviewExcerpt: item.review_excerpt,
+  }
+}
+
+function mapSavedResearchItem(item: BackendSavedResearchItem): SavedResearchItem {
+  return {
+    ...mapSavedResearchSummary(item),
+    reviewText: item.review_text,
+    papers: item.papers.map(mapPaper),
+  }
+}
+
+async function savedResearchFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, credentials: "include" })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error
+    throw new ResearchApiError(`Can't reach ${APP_NAME} right now. Check your connection and try again.`, 0)
+  }
+}
+
+export async function saveResearch(
+  payload: { query: string; reviewText: string; papers: PaperSource[] },
+): Promise<SavedResearchItem> {
+  const response = await savedResearchFetch(`${API_BASE_URL}/api/saved`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query: payload.query,
+      review_text: payload.reviewText,
+      papers: payload.papers.map((paper) => ({
+        paper_id: paper.paperId,
+        title: paper.title,
+        authors: paper.authors,
+        summary: paper.summary,
+        year: paper.year,
+        url: paper.url,
+        citation_count: paper.citationCount,
+        source: paper.source,
+        venue: paper.venue,
+      })),
+    }),
+  })
+  if (!response.ok) throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
+  return mapSavedResearchItem((await response.json()) as BackendSavedResearchItem)
+}
+
+export async function fetchSavedList(): Promise<SavedResearchSummary[]> {
+  const response = await savedResearchFetch(`${API_BASE_URL}/api/saved`)
+  if (!response.ok) throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
+  return ((await response.json()) as BackendSavedResearchSummary[]).map(mapSavedResearchSummary)
+}
+
+export async function fetchSavedItem(id: number): Promise<SavedResearchItem> {
+  const response = await savedResearchFetch(`${API_BASE_URL}/api/saved/${id}`)
+  if (!response.ok) throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
+  return mapSavedResearchItem((await response.json()) as BackendSavedResearchItem)
+}
+
+export async function deleteSavedItem(id: number): Promise<void> {
+  const response = await savedResearchFetch(`${API_BASE_URL}/api/saved/${id}`, { method: "DELETE" })
+  if (!response.ok) throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
 }
 
 export function mapResearchResponse(payload: BackendResearchResponse): LuxcieResearchResponse {
@@ -156,15 +250,14 @@ export async function fetchResearch(
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error
-    throw new ResearchApiError("Unable to reach the research API. Is the backend running?", 0)
+    throw new ResearchApiError(`Can't reach ${APP_NAME} right now. Check your connection and try again.`, 0)
   }
 
-  const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new ResearchApiError(errorMessageFromBody(body, response.status), response.status)
+    throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
   }
 
-  return mapResearchResponse((body ?? {}) as BackendResearchResponse)
+  return mapResearchResponse((await response.json().catch(() => null) ?? {}) as BackendResearchResponse)
 }
 
 export async function streamResearch(
@@ -173,6 +266,8 @@ export async function streamResearch(
   callbacks: {
     onPapers: (response: LuxcieResearchResponse) => void
     onText: (text: string) => void
+    onStatus?: (stage: string) => void
+    onFirstEvent?: () => void
   },
   signal?: AbortSignal,
   page = 1,
@@ -197,12 +292,11 @@ export async function streamResearch(
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error
-    throw new ResearchApiError("Unable to reach the research API. Is the backend running?", 0)
+    throw new ResearchApiError(`Can't reach ${APP_NAME} right now. Check your connection and try again.`, 0)
   }
 
   if (!response.ok) {
-    const body: unknown = await response.json().catch(() => null)
-    throw new ResearchApiError(errorMessageFromBody(body, response.status), response.status)
+    throw new ResearchApiError(errorMessageForStatus(response.status), response.status)
   }
   if (!response.body) throw new ResearchApiError("Research stream is unavailable", 0)
 
@@ -214,12 +308,19 @@ export async function streamResearch(
     const dataLine = rawEvent.split("\n").find((line) => line.startsWith("data: "))
     if (!dataLine) return
     const event = JSON.parse(dataLine.slice(6)) as ResearchStreamEvent
+    callbacks.onFirstEvent?.()
     if (event.type === "papers") {
       callbacks.onPapers(mapResearchResponse(event))
     } else if (event.type === "text" && event.text) {
       callbacks.onText(event.text)
+    } else if (event.type === "status" && event.stage) {
+      callbacks.onStatus?.(event.stage)
     } else if (event.type === "error") {
-      throw new ResearchApiError(event.message ?? "Research generation failed", 502)
+      throw new ResearchApiError(
+        event.message ?? "Something went wrong on our side.",
+        502,
+        event.phase === "review",
+      )
     }
   }
 

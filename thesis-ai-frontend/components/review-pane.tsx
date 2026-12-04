@@ -12,9 +12,16 @@ interface ReviewPaneProps {
   loading: boolean
   hasSubmittedQuery: boolean
   onCite: (id: string) => void
+  onSuggestionSelect: (query: string) => void
 }
 
-export function ReviewPane({ review, papers, activeId, loading, hasSubmittedQuery, onCite }: ReviewPaneProps) {
+const suggestedQueries = [
+  "Climate anxiety among university students",
+  "Urban heat islands and public health",
+  "Effects of sleep deprivation on memory",
+]
+
+export function ReviewPane({ review, papers, activeId, loading, hasSubmittedQuery, onCite, onSuggestionSelect }: ReviewPaneProps) {
   return (
     <section aria-label="Literature review" className="flex h-full flex-col">
       <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-gray-200 bg-white/80 px-8 py-4 backdrop-blur-md">
@@ -37,13 +44,25 @@ export function ReviewPane({ review, papers, activeId, loading, hasSubmittedQuer
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-gray-900">No review yet</p>
               <p className="mt-1 text-xs text-gray-500">
-                Run a research query to generate a literature review.
+                Start with a topic below, or enter your own research question above.
               </p>
+              <div className="mx-auto mt-5 flex max-w-xl flex-wrap justify-center gap-2">
+                {suggestedQueries.map((query) => (
+                  <button
+                    key={query}
+                    type="button"
+                    onClick={() => onSuggestionSelect(query)}
+                    className="rounded-full border border-luxcie-sage/20 bg-luxcie-sage-soft px-3 py-2 text-xs font-medium text-luxcie-ink transition hover:border-luxcie-sage/50 hover:bg-luxcie-sage/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxcie-sage"
+                  >
+                    {query}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <div className="py-16 text-center">
               <p className="text-sm font-medium text-gray-900">No review generated</p>
-              <p className="mt-1 text-xs text-gray-500">The submitted search did not return a literature review.</p>
+              <p className="mt-1 text-xs text-gray-500">Try a different research question to find sources and generate a review.</p>
             </div>
           )}
         </div>

@@ -57,7 +57,7 @@ function createComponents(papers: PaperSource[], activeId: string | null, onCite
     ul: ({ children: content }) => <ul className="my-5 list-disc space-y-2.5 pl-6 text-gray-700 marker:text-gray-400">{children(content, "ul")}</ul>,
     ol: ({ children: content }) => <ol className="my-5 list-decimal space-y-2.5 pl-6 text-gray-700 marker:font-medium marker:text-gray-400">{children(content, "ol")}</ol>,
     li: ({ children: content }) => <li className="pl-1.5 leading-relaxed">{children(content, "li")}</li>,
-    a: ({ children: content, href }) => <a href={href} className="text-blue-700 underline decoration-blue-200 underline-offset-2 hover:decoration-blue-500">{children(content, "a")}</a>,
+    a: ({ children: content, href }) => <a href={href} className="text-luxcie-sage-dark underline decoration-luxcie-sage/30 underline-offset-2 hover:decoration-luxcie-sage">{children(content, "a")}</a>,
   }
 }
 

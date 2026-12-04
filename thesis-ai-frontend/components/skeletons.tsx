@@ -6,7 +6,7 @@ export function ReviewSkeleton() {
   return (
     <div className="space-y-5" role="status" aria-live="polite" aria-label="Generating literature review">
       <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
-        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-blue-500" aria-hidden="true" />
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-luxcie-sage" aria-hidden="true" />
         Generating literature review...
       </div>
       <div className="space-y-8" aria-hidden="true">

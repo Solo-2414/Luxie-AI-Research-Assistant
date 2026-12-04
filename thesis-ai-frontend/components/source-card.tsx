@@ -33,7 +33,7 @@ export const SourceCard = forwardRef<HTMLElement, SourceCardProps>(function Sour
       className={cn(
         "luxcie-fade-up scroll-mt-4 rounded-xl border bg-white p-4 transition-all duration-200 hover:-translate-y-0.5",
         active
-          ? "border-blue-300 shadow-sm ring-2 ring-blue-100"
+          ? "border-luxcie-sage/50 shadow-sm ring-2 ring-luxcie-sage/15"
           : "border-gray-200 hover:border-gray-400 hover:shadow-sm",
       )}
     >
@@ -56,7 +56,7 @@ export const SourceCard = forwardRef<HTMLElement, SourceCardProps>(function Sour
           {paper.year !== null && paper.year >= currentYear - 5 ? "Recent Study" : "Foundational Theory"}
         </span>
         {paper.field ? (
-          <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[0.7rem] font-medium text-blue-700">
+          <span className="rounded-full border border-luxcie-sage/20 bg-luxcie-sage-soft px-2 py-0.5 text-[0.7rem] font-medium text-luxcie-ink">
             {paper.field}
           </span>
         ) : null}
@@ -73,11 +73,11 @@ export const SourceCard = forwardRef<HTMLElement, SourceCardProps>(function Sour
           {`Cited ${referenceCount}× in review`}
         </span>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onClick={onShowCitingPapers} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 text-xs font-medium text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+          <button type="button" onClick={onShowCitingPapers} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-luxcie-sage/25 bg-luxcie-sage-soft px-2.5 text-xs font-medium text-luxcie-ink transition-colors hover:border-luxcie-sage/50 hover:bg-luxcie-sage/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxcie-sage">
             <Quote className="h-3.5 w-3.5" aria-hidden="true" />
             {`Cited by ${paper.citationCount ?? 0} papers`}
           </button>
-          <button type="button" onClick={onCite} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-200 px-2.5 text-xs font-medium text-gray-700 transition-colors hover:border-blue-300 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+          <button type="button" onClick={onCite} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-gray-200 px-2.5 text-xs font-medium text-gray-700 transition-colors hover:border-luxcie-sage/50 hover:text-luxcie-sage focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxcie-sage">
             <Quote className="h-3.5 w-3.5" aria-hidden="true" />
             Cite
           </button>
@@ -86,7 +86,7 @@ export const SourceCard = forwardRef<HTMLElement, SourceCardProps>(function Sour
               href={paper.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-medium text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1"
+              className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-medium text-luxcie-sage transition-colors hover:bg-luxcie-sage-soft hover:text-luxcie-sage-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxcie-sage focus-visible:ring-offset-1"
             >
               View paper
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

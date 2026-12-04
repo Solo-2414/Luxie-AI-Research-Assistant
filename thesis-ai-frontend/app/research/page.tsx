@@ -53,6 +53,7 @@ async function copyText(text: string): Promise<void> {
 
 export default function ResearchPage() {
   const currentYear = new Date().getFullYear()
+  const [queryInput, setQueryInput] = useState("")
   const [data, setData] = useState<LuxcieResearchResponse>(EMPTY_RESPONSE)
   const [reviewText, setReviewText] = useState("")
   const [loading, setLoading] = useState(false)
@@ -84,6 +85,13 @@ export default function ResearchPage() {
       setGuestSearches(0)
       localStorage.setItem("luxcie_guest_searches", JSON.stringify({ date: today, count: 0 }))
     }
+  }, [])
+
+  useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("q")?.trim()
+    if (!initialQuery) return
+    setQueryInput(initialQuery)
+    window.history.replaceState(null, "", window.location.pathname)
   }, [])
 
   const openAuthModal = useCallback((message?: string) => {
@@ -174,6 +182,11 @@ export default function ResearchPage() {
     }
   }, [authLoading, guestSearches, openAuthModal, user])
 
+  const handleSuggestedSearch = useCallback((query: string) => {
+    setQueryInput(query)
+    void handleResearch(query, { limit: 8, startYear, endYear: null, sortRecent })
+  }, [handleResearch, sortRecent, startYear])
+
   const handlePageChange = useCallback((nextPage: number) => {
     if (!lastSearch || nextPage < 1 || nextPage > totalPages || nextPage === page) return
     void handleResearch(lastSearch.query, lastSearch.filters, nextPage)
@@ -212,7 +225,7 @@ export default function ResearchPage() {
 
   return (
     <div className="luxcie-fade-in flex min-h-screen h-dvh flex-col bg-white">
-      <ResearchHeader loading={loading} guestSearchesLeft={user ? null : Math.max(GUEST_SEARCH_LIMIT - guestSearches, 0)} sortRecent={sortRecent} onSortRecentChange={setSortRecent} startYear={startYear} onStartYearChange={setStartYear} onResearch={handleResearch} />
+      <ResearchHeader query={queryInput} onQueryChange={setQueryInput} loading={loading} guestSearchesLeft={user ? null : Math.max(GUEST_SEARCH_LIMIT - guestSearches, 0)} sortRecent={sortRecent} onSortRecentChange={setSortRecent} startYear={startYear} onStartYearChange={setStartYear} onResearch={handleResearch} />
       {error ? <div role="alert" className="luxcie-fade-in border-b border-red-100 bg-red-50 px-6 py-2 text-center text-sm text-red-700">{error}</div> : null}
       <nav aria-label="Research result sections" className="sticky top-24 z-20 flex border-b border-gray-200 bg-white/95 p-2 backdrop-blur-md sm:hidden">
         <button type="button" onClick={() => setActiveTab("review")} className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${activeTab === "review" ? "bg-gray-900 text-white" : "text-gray-500 hover:bg-gray-100"}`}>Literature Review</button>
@@ -225,7 +238,7 @@ export default function ResearchPage() {
             {activeTab === "review" ? (
               <div className="min-h-0">
                 {fallbackMessage ? <div role="status" className="luxcie-pop mx-4 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">{fallbackMessage}</div> : null}
-                <ReviewPane review={data.review} papers={data.papers} activeId={activeId} loading={Boolean(lastSearch && !reviewText.trim() && !error)} hasSubmittedQuery={lastSearch !== null} onCite={handleCitation} />
+                <ReviewPane review={data.review} papers={data.papers} activeId={activeId} loading={Boolean(lastSearch && !reviewText.trim() && !error)} hasSubmittedQuery={lastSearch !== null} onCite={handleCitation} onSuggestionSelect={handleSuggestedSearch} />
               </div>
             ) : (
               <SourcesPane papers={data.papers} referenceCounts={referenceCounts} activeId={activeId} loading={false} />
@@ -241,6 +254,7 @@ export default function ResearchPage() {
                 loading={Boolean(lastSearch && !reviewText.trim() && !error)}
                 hasSubmittedQuery={lastSearch !== null}
                 onCite={handleCitation}
+                onSuggestionSelect={handleSuggestedSearch}
               />
             </div>
             <div className="min-h-0 border-t border-gray-200 lg:border-t-0">

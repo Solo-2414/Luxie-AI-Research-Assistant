@@ -52,7 +52,8 @@ export function SourcesPane({ papers, referenceCounts, activeId, loading }: Sour
   useEffect(() => {
     if (!activeId) return
     const node = cardRefs.current.get(activeId)
-    node?.scrollIntoView({ behavior: "smooth", block: "center" })
+    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    node?.scrollIntoView({ behavior, block: "center" })
   }, [activeId])
 
   return (

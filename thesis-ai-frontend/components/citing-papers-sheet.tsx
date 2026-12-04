@@ -71,7 +71,7 @@ export function CitingPapersSheet({ paper, open, onClose }: CitingPapersSheetPro
         <div className="w-10 h-1 bg-gray-300 rounded-full mx-auto my-2.5 sm:hidden" aria-hidden="true" />
         <div className="sticky top-0 z-50 flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white p-4">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">Citation explorer</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-luxcie-sage">Citation explorer</p>
             <h2 id="citing-papers-title" className="mt-2 text-lg font-semibold text-slate-900">Papers Citing This Research</h2>
             <p className="mt-1 truncate text-sm text-slate-500">{paper.title}</p>
           </div>
@@ -95,7 +95,7 @@ export function CitingPapersSheet({ paper, open, onClose }: CitingPapersSheetPro
                 <article key={`${citingPaper.paperId ?? citingPaper.title}-${citingPaper.year ?? ""}`} className="rounded-xl border border-slate-200 p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0"><h3 className="break-words text-sm font-semibold leading-snug text-slate-900">{citingPaper.title}</h3><p className="mt-1 text-xs text-slate-500">{formatAuthors(citingPaper.authors)}{citingPaper.year ? ` · ${citingPaper.year}` : ""}{citingPaper.venue ? ` · ${citingPaper.venue}` : ""}</p></div>
-                    {citingPaper.url ? <a href={citingPaper.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${citingPaper.title}`} className="shrink-0 rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"><ExternalLink className="h-4 w-4" aria-hidden="true" /></a> : null}
+                    {citingPaper.url ? <a href={citingPaper.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${citingPaper.title}`} className="shrink-0 rounded-lg p-2 text-luxcie-sage transition hover:bg-luxcie-sage-soft"><ExternalLink className="h-4 w-4" aria-hidden="true" /></a> : null}
                   </div>
                 </article>
               ))}

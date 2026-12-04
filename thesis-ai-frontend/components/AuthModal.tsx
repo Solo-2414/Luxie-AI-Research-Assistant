@@ -18,13 +18,13 @@ export function AuthModal({ open, message, onClose }: AuthModalProps) {
         <button type="button" onClick={onClose} aria-label="Close dialog" className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-slate-700">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-luxcie-sage-soft text-luxcie-sage">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
         </div>
         <h2 id="auth-modal-title" className="mt-4 text-lg font-semibold text-slate-900">Keep researching with Luxcie AI</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500">{message ?? "Sign in or create a free account to unlock unlimited research and exports."}</p>
         <div className="mt-5 flex gap-3">
-          <TransitionLink href="/login" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700">
+          <TransitionLink href="/login" className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-luxcie-ink px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-luxcie-sage-dark">
             <LogIn className="h-4 w-4" aria-hidden="true" /> Log In
           </TransitionLink>
           <TransitionLink href="/signup" className="flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">

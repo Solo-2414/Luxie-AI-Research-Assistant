@@ -15,6 +15,8 @@ const SAMPLE_QUERIES = [
 ]
 
 interface SearchInputProps {
+  query: string
+  onQueryChange: (query: string) => void
   loading: boolean
   filtersOpen: boolean
   onToggleFilters: () => void
@@ -36,8 +38,7 @@ function relativeTimestamp(timestamp: string): string {
   return new Date(parsedTimestamp).toLocaleDateString(undefined, { month: "short", day: "numeric" })
 }
 
-export function SearchInput({ loading, filtersOpen, onToggleFilters, onSearch }: SearchInputProps) {
-  const [query, setQuery] = useState("")
+export function SearchInput({ query, onQueryChange, loading, filtersOpen, onToggleFilters, onSearch }: SearchInputProps) {
   const [placeholderIndex, setPlaceholderIndex] = useState(0)
   const [animatedPlaceholder, setAnimatedPlaceholder] = useState("")
   const [placeholderPhase, setPlaceholderPhase] = useState<"typing" | "holding" | "deleting" | "idle">("idle")
@@ -52,6 +53,12 @@ export function SearchInput({ loading, filtersOpen, onToggleFilters, onSearch }:
       setPlaceholderPhase("idle")
       return
     }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setAnimatedPlaceholder(SAMPLE_QUERIES[placeholderIndex])
+      setPlaceholderPhase("holding")
+      return
+    }
+
     let cancelled = false
     let timer: number | undefined
     const target = SAMPLE_QUERIES[placeholderIndex]
@@ -113,7 +120,7 @@ export function SearchInput({ loading, filtersOpen, onToggleFilters, onSearch }:
   }
 
   function selectHistoryItem(item: SearchHistoryItem) {
-    setQuery(item.query)
+    onQueryChange(item.query)
     setHistoryOpen(false)
     onSearch(item.query)
   }
@@ -135,7 +142,7 @@ export function SearchInput({ loading, filtersOpen, onToggleFilters, onSearch }:
         <label htmlFor="research-query" className="sr-only">Research query</label>
         <div className="relative min-w-0 flex-1">
           {!focused && !query ? <span className={`pointer-events-none absolute inset-y-0 left-0 flex items-center truncate text-sm text-gray-400 transition-opacity duration-300 ${placeholderPhase === "deleting" ? "opacity-60" : "opacity-100"}`} aria-hidden="true"><span className="truncate">{animatedPlaceholder}</span><span className={`ml-0.5 h-4 w-px bg-gray-400 ${placeholderPhase === "holding" ? "animate-pulse" : "opacity-70"}`} /></span> : null}
-          <input id="research-query" name="research-query" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} onFocus={() => { setFocused(true); void loadHistory() }} onBlur={() => { setFocused(false); window.setTimeout(() => setHistoryOpen(false), 150) }} placeholder="" className="relative w-full min-w-0 bg-transparent text-sm text-gray-900 outline-none" />
+          <input id="research-query" name="research-query" autoComplete="off" value={query} onChange={(event) => onQueryChange(event.target.value)} onFocus={() => { setFocused(true); void loadHistory() }} onBlur={() => { setFocused(false); window.setTimeout(() => setHistoryOpen(false), 150) }} placeholder="" className="relative w-full min-w-0 bg-transparent text-sm text-gray-900 outline-none" />
         </div>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Research filters" aria-expanded={filtersOpen} onClick={onToggleFilters}>
           <SlidersHorizontal className="h-4 w-4 text-gray-400" aria-hidden="true" />

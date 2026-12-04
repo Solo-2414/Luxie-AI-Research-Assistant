@@ -26,10 +26,10 @@ export function CitationBadge({ label, matched, active, onActivate }: CitationBa
       aria-label={`Jump to source: ${label}`}
       className={cn(
         "mx-0.5 inline-flex items-center rounded-full border px-2 py-0.5 align-baseline text-[0.75em] font-medium transition-colors",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxcie-sage focus-visible:ring-offset-1",
         active
-          ? "border-blue-600 bg-blue-600 text-white"
-          : "border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100",
+          ? "border-luxcie-sage bg-luxcie-sage text-white"
+          : "border-luxcie-sage/30 bg-luxcie-sage-soft text-luxcie-ink hover:bg-luxcie-sage/15",
       )}
     >
       {label}

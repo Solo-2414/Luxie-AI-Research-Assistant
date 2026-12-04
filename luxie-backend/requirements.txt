@@ -14,8 +14,9 @@ email-validator
 slowapi
 google-generativeai
 fastapi-cache2
-jinja2psycopg2-binary
+jinja2
 alembic
 redis
 pytest
 pytest-asyncio
+psycopg2-binary
